@@ -1,0 +1,43 @@
+name: Build RetroBox TV APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Extract zip if uploaded as archive
+        run: |
+          if [ -f "RetroBox-TV-AndroidTV.zip" ] && [ ! -f "settings.gradle.kts" ]; then
+            unzip -o RetroBox-TV-AndroidTV.zip -d .
+          fi
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Gradle 8.7
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Build Debug APK
+        run: gradle assembleDebug --stacktrace --no-daemon
+
+      - name: Rename APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk RetroBox-TV.apk
+
+      - name: Upload RetroBox-TV APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: RetroBox-TV-APK
+          path: RetroBox-TV.apk
+          retention-days: 30
